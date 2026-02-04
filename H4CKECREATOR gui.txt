@@ -1,0 +1,232 @@
+-- 💜 H4CKGUI (CODEX STACKED / FIXED)
+
+local Players = game:GetService("Players")
+local UIS = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local TeleportService = game:GetService("TeleportService")
+
+local player = Players.LocalPlayer
+local char = player.Character or player.CharacterAdded:Wait()
+player.CharacterAdded:Connect(function(c) char = c end)
+
+-- GUI
+local gui = Instance.new("ScreenGui", game.CoreGui)
+gui.Name = "H4CKGUI"
+
+-- Main Frame
+local frame = Instance.new("Frame", gui)
+frame.Size = UDim2.new(0, 260, 0, 420)
+frame.Position = UDim2.new(0.1, 0, 0.2, 0)
+frame.BackgroundColor3 = Color3.fromRGB(60,0,90)
+frame.Active = true
+frame.Draggable = true
+frame.ZIndex = 2
+
+-- Title
+local title = Instance.new("TextLabel", frame)
+title.Size = UDim2.new(1,0,0,40)
+title.BackgroundColor3 = Color3.fromRGB(90,0,140)
+title.Text = "💜 H4CKGUI (Codex)"
+title.TextColor3 = Color3.new(1,1,1)
+title.Font = Enum.Font.GothamBold
+title.TextScaled = true
+title.ZIndex = 3
+
+-- Scroll
+local scroll = Instance.new("ScrollingFrame", frame)
+scroll.Position = UDim2.new(0,0,0,40)
+scroll.Size = UDim2.new(1,0,1,-60)
+scroll.CanvasSize = UDim2.new(0,0,0,0)
+scroll.ScrollBarImageTransparency = 0.3
+scroll.ZIndex = 2
+
+-- Footer
+local footer = Instance.new("TextLabel", frame)
+footer.Size = UDim2.new(1,0,0,20)
+footer.Position = UDim2.new(0,0,1,-20)
+footer.BackgroundTransparency = 1
+footer.Text = "Made by Lazy Hacker"
+footer.TextColor3 = Color3.fromRGB(230,230,230)
+footer.TextScaled = true
+footer.ZIndex = 3
+
+-- Layout
+local y = 10
+
+local function updateCanvas()
+	scroll.CanvasSize = UDim2.new(0,0,0,y+10)
+end
+
+local function addSection(txt)
+	local lbl = Instance.new("TextLabel", scroll)
+	lbl.Size = UDim2.new(1,-20,0,28)
+	lbl.Position = UDim2.new(0,10,0,y)
+	lbl.BackgroundTransparency = 1
+	lbl.Text = txt
+	lbl.Font = Enum.Font.GothamBold
+	lbl.TextScaled = true
+	lbl.TextColor3 = Color3.new(1,1,1)
+	lbl.ZIndex = 5
+	y += 30
+	updateCanvas()
+end
+
+local function addButton(txt, cb)
+	local b = Instance.new("TextButton", scroll)
+	b.Size = UDim2.new(1,-20,0,34)
+	b.Position = UDim2.new(0,10,0,y)
+	b.BackgroundColor3 = Color3.fromRGB(120,0,180)
+	b.Text = txt
+	b.TextColor3 = Color3.new(1,1,1)
+	b.Font = Enum.Font.GothamBold
+	b.TextScaled = true
+	b.ZIndex = 5
+	b.MouseButton1Click:Connect(cb)
+	b.TouchTap:Connect(cb)
+	y += 38
+	updateCanvas()
+end
+
+-- ================= MOVEMENT =================
+addSection("MOVEMENT")
+
+local speedOn = false
+addButton("Toggle Speed 💨", function()
+	local h = char:FindFirstChildOfClass("Humanoid")
+	if h then
+		speedOn = not speedOn
+		h.WalkSpeed = speedOn and 100 or 16
+	end
+end)
+
+local jumpOn = false
+addButton("Toggle Jump 🦘", function()
+	local h = char:FindFirstChildOfClass("Humanoid")
+	if h then
+		jumpOn = not jumpOn
+		h.JumpPower = jumpOn and 120 or 50
+	end
+end)
+
+local infJump = false
+addButton("Infinite Jump 🛫", function()
+	infJump = not infJump
+end)
+
+UIS.JumpRequest:Connect(function()
+	if infJump then
+		local h = char:FindFirstChildOfClass("Humanoid")
+		if h then h:ChangeState(Enum.HumanoidStateType.Jumping) end
+	end
+end)
+
+-- ================= COMBAT =================
+addSection("COMBAT")
+
+local Camera = workspace.CurrentCamera
+local aimbotOn = false
+local silentAimOn = false
+local targetPart = "Head"
+local fovSize = 200
+
+local fov = Drawing.new("Circle")
+fov.Color = Color3.fromRGB(255,0,255)
+fov.Thickness = 1
+fov.NumSides = 64
+fov.Radius = fovSize
+fov.Filled = false
+
+RunService.RenderStepped:Connect(function()
+	fov.Position = UIS:GetMouseLocation()
+	fov.Visible = aimbotOn or silentAimOn
+end)
+
+local function getTarget()
+	local best, dist = nil, math.huge
+	for _,p in ipairs(Players:GetPlayers()) do
+		if p ~= player and p.Character then
+			local part = p.Character:FindFirstChild(targetPart)
+			local hum = p.Character:FindFirstChildOfClass("Humanoid")
+			if part and hum and hum.Health > 0 then
+				local v,on = Camera:WorldToViewportPoint(part.Position)
+				if on then
+					local d = (Vector2.new(v.X,v.Y) - UIS:GetMouseLocation()).Magnitude
+					if d < dist and d <= fovSize then
+						dist = d
+						best = part
+					end
+				end
+			end
+		end
+	end
+	return best
+end
+
+addButton("Toggle Aimbot 🎯", function()
+	aimbotOn = not aimbotOn
+end)
+
+RunService.RenderStepped:Connect(function()
+	if aimbotOn then
+		local t = getTarget()
+		if t then
+			Camera.CFrame = CFrame.new(Camera.CFrame.Position, t.Position)
+		end
+	end
+end)
+
+addButton("Toggle Silent Aim 🧠", function()
+	silentAimOn = not silentAimOn
+end)
+
+addButton("Switch Target Part 🔁", function()
+	targetPart = targetPart == "Head" and "HumanoidRootPart" or "Head"
+end)
+
+-- ================= TROLL =================
+addSection("TROLL")
+
+addButton("Bring All 🧲", function()
+	local hrp = char:FindFirstChild("HumanoidRootPart")
+	if not hrp then return end
+	for _,p in ipairs(Players:GetPlayers()) do
+		if p ~= player and p.Character then
+			local h = p.Character:FindFirstChild("HumanoidRootPart")
+			if h then
+				h.CFrame = hrp.CFrame * CFrame.new(math.random(-3,3),0,math.random(-3,3))
+			end
+		end
+	end
+end)
+
+local loopBring = false
+addButton("Loop Bring 🔁", function()
+	loopBring = not loopBring
+end)
+
+RunService.Heartbeat:Connect(function()
+	if loopBring then
+		local hrp = char:FindFirstChild("HumanoidRootPart")
+		if not hrp then return end
+		for _,p in ipairs(Players:GetPlayers()) do
+			if p ~= player and p.Character then
+				local h = p.Character:FindFirstChild("HumanoidRootPart")
+				if h then
+					h.CFrame = hrp.CFrame
+				end
+			end
+		end
+	end
+end)
+
+-- ================= MISC =================
+addSection("MISC")
+
+addButton("Rejoin 🔄", function()
+	TeleportService:TeleportToPlaceInstance(game.PlaceId, game.JobId, player)
+end)
+
+addButton("Exit ❌", function()
+	gui:Destroy()
+	fov:Remove()
+end)
